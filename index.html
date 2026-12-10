@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kalaha</title>
+  <style>
+    :root {
+      --bg-dark: #1d1510;
+      --bg-panel: #2b1f18;
+      --wood-light: #c89662;
+      --wood-mid: #a87442;
+      --wood-dark: #7a4f28;
+      --pit-bg: #4d2f17;
+      --pit-border: #38200d;
+      --accent: #f4b942;
+      --accent-glow: rgba(244, 185, 66, 0.65);
+      --accent-hover: #ffd166;
+      --capture-glow: rgba(82, 183, 136, 0.75);
+      --text-main: #f7efe6;
+      --text-muted: #cbb9a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #36251b 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .mode-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #1d140f;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .mode-btn {
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 7px;
+    }
+
+    .mode-btn.active {
+      background: #4e392d;
+      color: var(--text-main);
+    }
+
+    select.difficulty-select {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #3d2c22;
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 7px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #3d2c22;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 7px 11px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #4e392d;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #1d130a;
+      border-color: transparent;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border-radius: 12px;
+      padding: 9px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.93rem;
+    }
+
+    .turn-badge {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .player-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px;
+      font-size: 0.95rem;
+    }
+
+    .player-name-btn {
+      background: transparent;
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.93rem;
+    }
+
+    .player-name-btn.static-ai {
+      border-style: solid;
+      border-color: rgba(82, 183, 136, 0.4);
+      color: #b7e4c7;
+      cursor: default;
+    }
+
+    .turn-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+
+    :root{--wood-border:#593517;--gold:#f6c453;--cream:#f7efe6;--green-glow:#7ce38b;--red-glow:#ff7b72}
+    .board { width: 100%; max-width: 900px; background: repeating-linear-gradient( 90deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 3px, rgba(0, 0, 0, 0.04) 3px, rgba(0, 0, 0, 0.04) 9px ), linear-gradient(160deg, var(--wood-light) 0%, var(--wood-mid) 50%, var(--wood-dark) 100%); border: 4px solid var(--wood-border); border-radius: clamp(22px, 5vw, 42px); padding: clamp(10px, 2.2vw, 22px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.68), inset 0 2px 3px rgba(255, 230, 195, 0.28), inset 0 -4px 8px rgba(20, 8, 2, 0.65); display: grid; grid-template-columns: minmax(52px, 0.85fr) minmax(0, 6fr) minmax(52px, 0.85fr); gap: clamp(8px, 1.8vw, 18px); align-items: stretch; transition: box-shadow 0.25s ease; } .board.active-p1 { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.68), 0 0 0 2px rgba(246, 196, 83, 0.35), inset 0 2px 3px rgba(255, 230, 195, 0.28); } .board.active-p2 { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.68), 0 0 0 2px rgba(124, 196, 250, 0.35), inset 0 2px 3px rgba(255, 230, 195, 0.28); } /* Große Kalaha-Mulden mit unveränderlicher Breite und Höhe */ .kalaha-store { background: var(--pit-bg); border-radius: clamp(18px, 4vw, 34px); padding: 8px 4px; display: grid; grid-template-rows: auto 1fr auto; align-items: center; justify-items: center; min-width: 0; min-height: 0; height: 100%; overflow: hidden; box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.88), inset 0 -2px 4px rgba(255, 255, 255, 0.08), 0 1px 0 rgba(255, 220, 180, 0.22); transition: transform 0.18s ease, box-shadow 0.18s ease; } .kalaha-store.step-highlight { box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.88), 0 0 0 3px var(--green-glow), 0 0 18px rgba(124, 227, 139, 0.65); transform: scale(1.03); } .kalaha-title { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); opacity: 0.78; text-align: center; line-height: 1.1; white-space: nowrap; overflow: hidden; max-width: 100%; } .kalaha-count { font-size: clamp(1.3rem, 3.2vw, 1.9rem); font-weight: 800; color: var(--gold); text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); line-height: 1.1; padding: 2px 0; } /* Mittlere Mulden */ .pits-grid { display: grid; grid-template-rows: 1fr 1fr; gap: clamp(10px, 2.2vw, 20px); min-width: 0; min-height: 0; } .pit-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(6px, 1.5vw, 14px); min-width: 0; min-height: 0; } .pit { appearance: none; aspect-ratio: 1 / 1.08; width: 100%; min-width: 0; min-height: 0; overflow: visible; background: var(--pit-bg); border-radius: 50%; border: none; padding: 5px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: default; box-shadow: inset 0 5px 11px rgba(0, 0, 0, 0.88), inset 0 -2px 3px rgba(255, 255, 255, 0.07), 0 1px 0 rgba(255, 220, 180, 0.22); transition: transform 0.14s ease, box-shadow 0.18s ease; } .pit.playable { cursor: pointer; box-shadow: inset 0 5px 11px rgba(0, 0, 0, 0.85), 0 0 0 2.5px var(--gold), 0 0 16px rgba(246, 196, 83, 0.5); } .pit.playable:hover { transform: translateY(-2px) scale(1.04); } .pit.playable:active { transform: scale(0.95); } .pit.step-highlight { box-shadow: inset 0 5px 11px rgba(0, 0, 0, 0.85), 0 0 0 3px var(--green-glow), 0 0 18px rgba(124, 227, 139, 0.75); transform: scale(1.07); } .pit.capture-highlight { box-shadow: inset 0 5px 11px rgba(0, 0, 0, 0.85), 0 0 0 3px var(--red-glow), 0 0 20px rgba(255, 123, 114, 0.85); transform: scale(1.09); } /* Feste innere Bohnen-Container, damit Bohnenanzahl niemals die Muldengröße verändert */ .beans-area { width: 78%; height: 74%; min-width: 0; min-height: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 2px; pointer-events: none; overflow: hidden; } .kalaha-store .beans-area { width: 82%; height: 100%; max-height: 120px; min-width: 0; min-height: 0; gap: 2.5px; overflow: hidden; } .bean { width: clamp(7px, 1.35vw, 12px); height: clamp(5.5px, 1.05vw, 9.5px); border-radius: 50% 50% 45% 45%; box-shadow: inset -1px -2px 3px rgba(0, 0, 0, 0.55), inset 1px 1px 2px rgba(255, 255, 255, 0.45), 0 1px 2px rgba(0, 0, 0, 0.65); flex-shrink: 0; } .pit-badge { position: absolute; bottom: -7px; background: #2b160a; color: var(--cream); border: 1px solid rgba(246, 196, 83, 0.45); border-radius: 999px; padding: 1px 7px; font-size: clamp(0.72rem, 1.9vw, 0.85rem); font-weight: 800; line-height: 1.25; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65); pointer-events: none; z-index: 3; } .pit-row.top .pit-badge { top: -7px; bottom: auto; } .pit.playable .pit-badge { background: var(--gold); color: #231206; border-color: #fff3cf; } 
+    /* höheres Brett */
+    .board{max-width:none;padding:clamp(22px,3.4vw,38px) clamp(10px,2.2vw,22px)}
+    .pits-grid{gap:clamp(30px,5vw,50px)}
+    .pit{aspect-ratio:1/1.28;transition:transform .14s ease,box-shadow .18s ease}
+    .pit:hover:not(:disabled){background:var(--pit-bg)}
+    .pit:disabled{opacity:1;cursor:default}
+    .bean{background:radial-gradient(circle at 35% 30%,#f1d9b5,#a47848 75%,#654422)}
+    .kalaha-store.capture-highlight{box-shadow:inset 0 6px 14px rgba(0,0,0,.88),0 0 0 3px var(--red-glow),0 0 20px rgba(255,123,114,.85);transform:scale(1.03)}
+    /* Mulden sind immer Kreise, mit umlaufendem Rahmen */
+    .board{position:relative;padding:clamp(24px,3.2vw,36px)}
+    .board::before{content:"";position:absolute;inset:9px;border:2px solid rgba(55,26,6,.5);border-radius:clamp(15px,4vw,32px);box-shadow:0 1px 0 rgba(255,228,185,.35),inset 0 1px 3px rgba(40,18,4,.45);pointer-events:none}
+    .pits-grid{gap:clamp(24px,3.6vw,40px);align-content:center}
+    .pit{aspect-ratio:1/1;height:auto;align-self:center;border-radius:50%}
+    .pit .beans-area{position:absolute;inset:13%;width:auto;height:auto}
+    .player-header.p1{flex-direction:row-reverse}
+
+    /* Handy hochkant: Brett steht hochkant, Spieler 2 oben, Spieler 1 unten */
+    @media (orientation:portrait) and (max-width:700px){
+      body{padding:8px;gap:8px}
+      .app{gap:8px}
+      header.topbar{padding:8px;gap:6px}
+      .toolbar{gap:4px;width:100%;justify-content:space-between;flex-wrap:nowrap}.toolbar button{font-size:.68rem;padding:6px 2px;white-space:nowrap;flex:auto}.brand{font-size:.95rem}.brand-group{gap:6px;flex-wrap:nowrap}.mode-btn,select.difficulty-select{font-size:.72rem;padding:4px 5px;white-space:nowrap}.status-bar{padding:6px 10px;gap:2px;font-size:.82rem}
+      .board{--d:clamp(44px,calc((100dvh - 355px) / 7.8),min(19vw,80px));
+        align-self:center;width:calc(var(--d) * 2 + 94px);padding:18px 22px;gap:9px;border-radius:30px;
+        grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
+      .board::before{inset:8px;border-radius:22px}
+      .pits-grid{grid-template-columns:var(--d) var(--d);grid-template-rows:auto;column-gap:46px;justify-content:center}
+      .pit-row{grid-template-columns:var(--d);grid-template-rows:repeat(6,var(--d));gap:7px;grid-row:1}
+      #bottomRow{grid-column:1}
+      #topRow{grid-column:2}
+      .pit{width:var(--d);height:var(--d);padding:0}
+      .pit .pit-badge,.pit-row.top .pit-badge{top:50%;bottom:auto;transform:translateY(-50%)}
+      #bottomRow .pit-badge{left:-13px;right:auto}
+      #topRow .pit-badge{right:-13px;left:auto}
+      .bean{width:7px;height:6px}
+      .kalaha-store{height:calc(var(--d) * .85);grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);padding:4px 14px;border-radius:999px}
+      .kalaha-store .beans-area{width:100%;height:100%}
+      .kalaha-title{display:none}
+      .player-header,.player-header.p1{flex-direction:row;justify-content:center;gap:10px;padding:0}
+    }
+
+    /* Modale Dialoge */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      user-select: text;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .field input {
+      width: 100%;
+      font-size: 16px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #1d140f;
+      color: var(--text-main);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .field input:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .chip {
+      font-size: 0.8rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #3b2a20;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .rules-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .win-card{max-width:360px;align-items:center;text-align:center;position:relative;z-index:1;animation:winPop .55s cubic-bezier(.2,1.5,.4,1)}
+    .win-card h2{margin:0;color:var(--accent);overflow-wrap:anywhere}
+    .win-card .modal-actions{justify-content:center}
+    .win-icon{font-size:4rem;line-height:1;animation:winBounce 1s ease-in-out .5s 3}
+    #confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+    #confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:3px;animation:fall linear both}
+    @keyframes winPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+    @keyframes winBounce{50%{transform:translateY(-12px) rotate(-8deg)}}
+    @keyframes fall{to{transform:translate(30px,105vh) rotate(720deg)}}
+    @media (prefers-reduced-motion:reduce){#confetti{display:none}.win-card,.win-icon{animation:none}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand">KALAHA</div>
+        <div class="mode-controls" role="group" aria-label="Spielmodus">
+          <button id="modePvpBtn" class="mode-btn" type="button">👥 2 Spieler</button>
+          <button id="modeAiBtn" class="mode-btn" type="button">🤖 vs. KI</button>
+          <select id="aiDifficulty" class="difficulty-select" aria-label="KI-Schwierigkeit">
+            <option value="easy">Leicht</option>
+            <option value="medium" selected>Mittel</option>
+            <option value="hard">Schwer</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="btnNames" type="button">✏️ Namen</button>
+        <button id="btnLeaderboard" type="button">🏆 Bestenliste</button>
+        <button id="btnRules" type="button">📖 Regeln</button>
+        <button id="btnNewGame" class="primary" type="button">🔄 Neu</button>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <div><span class="turn-badge" id="turnDisplay">Spieler 1</span><span id="turnSuffix"> ist am Zug</span></div>
+      <div id="statusMessage">Wähle eine gelb umrandete Mulde.</div>
+    </div>
+
+    <div class="player-header p2">
+      <button id="editP2Btn" class="player-name-btn" type="button">
+        <span id="p2Label">Computer (Mittel)</span> <span id="p2EditIcon">✏️</span>
+      </button>
+      <span id="p2TurnBadge" class="turn-pill"></span>
+    </div>
+
+    <main class="board" aria-label="Kalaha Spielbrett">
+      <div id="kalah2" class="kalaha-store" aria-label="Kalaha Spieler 2">
+        <span class="kalaha-title">Kalaha</span>
+        <div id="beans-13" class="beans-area"></div>
+        <span id="count-13" class="kalaha-count">0</span>
+      </div>
+
+      <div class="pits-grid">
+        <div class="pit-row top" id="topRow"></div>
+        <div class="pit-row" id="bottomRow"></div>
+      </div>
+
+      <div id="kalah1" class="kalaha-store" aria-label="Kalaha Spieler 1">
+        <span class="kalaha-title">Kalaha</span>
+        <div id="beans-6" class="beans-area"></div>
+        <span id="count-6" class="kalaha-count">0</span>
+      </div>
+    </main>
+
+    <div class="player-header p1">
+      <button id="editP1Btn" class="player-name-btn" type="button">
+        <span id="p1Label">Spieler 1</span> ✏️
+      </button>
+      <span id="p1TurnBadge" class="turn-pill"></span>
+    </div>
+  </div>
+
+  <!-- Gewinner -->
+  <div id="winOverlay" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div id="confetti" aria-hidden="true"></div>
+    <div class="modal-card win-card">
+      <div id="winIcon" class="win-icon">🏆</div>
+      <h2 id="winTitle"></h2>
+      <div id="winScore"></div>
+      <div class="modal-actions">
+        <button id="winCloseBtn" type="button">Brett ansehen</button>
+        <button id="winAgainBtn" class="primary" type="button">Nochmal spielen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Namen-Dialog -->
+  <div id="namesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="namesTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="namesTitle">Spielernamen</h2>
+        <button id="closeNamesModal" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label for="inputP1">Spieler 1 (unten)</label>
+        <input id="inputP1" type="text" maxlength="24" placeholder="Dein Name" autocomplete="off" />
+        <div id="knownChipsP1" class="chips"></div>
+      </div>
+      <div class="field" id="fieldP2">
+        <label for="inputP2">Spieler 2 (oben)</label>
+        <input id="inputP2" type="text" maxlength="24" placeholder="Name Spieler 2" autocomplete="off" />
+        <div id="knownChipsP2" class="chips"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="swapSidesBtn" type="button">⇅ Seiten tauschen</button>
+        <button id="saveNamesBtn" class="primary" type="button">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bestenlisten-Dialog -->
+  <div id="leaderboardModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="lbTitle">Bestenliste</h2>
+        <button id="closeLeaderboardModal" type="button">✕</button>
+      </div>
+      <div id="leaderboardContent"></div>
+      <div class="modal-actions">
+        <button id="resetLeaderboardBtn" type="button">Liste leeren</button>
+        <button id="closeLeaderboardBtn2" class="primary" type="button">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Regeln-Dialog -->
+  <div id="rulesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rulesTitle">Spielregeln</h2>
+        <button id="closeRulesModal" type="button">✕</button>
+      </div>
+      <ol class="rules-list">
+        <li><strong>Aufbau &amp; Start:</strong> In jeder der 6 kleinen Mulden pro Seite liegen zu Beginn 3 Bohnen. Die beiden großen Kalahas sind leer.</li>
+        <li><strong>Zugablauf:</strong> Du nimmst alle Bohnen aus einer deiner Mulden und verteilst sie einzeln gegen den Uhrzeigersinn auf die nächsten Mulden. Deine eigene Kalaha wird gefüllt, die gegnerische Kalaha wird übersprungen.</li>
+        <li><strong>Noch einmal:</strong> Landet deine letzte Bohne in deiner eigenen Kalaha, bist du gleich noch einmal dran.</li>
+        <li><strong>Bohnen gewinnen:</strong> Landet beim Verteilen zum ersten Mal eine Bohne in einer vorher leeren Mulde auf deiner Seite und liegen gegenüber Bohnen, nimmst du diese Bohne plus alle gegenüberliegenden Bohnen in deine Kalaha (nur die erste solche Mulde im Zug zählt).</li>
+        <li><strong>Spielende:</strong> Sobald eine Seite keine Bohnen mehr in ihren kleinen Mulden hat, legt die andere Person ihre restlichen Bohnen in die eigene Kalaha. Wer mehr Bohnen in seiner Kalaha hat, gewinnt!</li>
+      </ol>
+      <div class="modal-actions">
+        <button id="closeRulesBtn2" class="primary" type="button">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEYS = {
+        GAME: "kalaha_game_state_v3",
+        LB: "kalaha_leaderboard_v3"
+      };
+      const WINDOW_NAME_PREFIX = "KALAHA_STATE_V3:";
+
+      const DIFFICULTY_LABELS = {
+        easy: "Leicht",
+        medium: "Mittel",
+        hard: "Schwer"
+      };
+
+      const memoryFallback = {};
+      function readStorage(key) {
+        try {
+          if (window.localStorage) {
+            const val = window.localStorage.getItem(key);
+            if (val !== null) return val;
+          }
+        } catch (_) {}
+        try {
+          if (window.sessionStorage) {
+            const val = window.sessionStorage.getItem(key);
+            if (val !== null) return val;
+          }
+        } catch (_) {}
+        return Object.prototype.hasOwnProperty.call(memoryFallback, key)
+          ? memoryFallback[key]
+          : null;
+      }
+
+      function writeStorage(key, value) {
+        memoryFallback[key] = value;
+        try {
+          if (window.localStorage) window.localStorage.setItem(key, value);
+        } catch (_) {}
+        try {
+          if (window.sessionStorage) window.sessionStorage.setItem(key, value);
+        } catch (_) {}
+      }
+
+      function removeStorage(key) {
+        delete memoryFallback[key];
+        try {
+          if (window.localStorage) window.localStorage.removeItem(key);
+        } catch (_) {}
+        try {
+          if (window.sessionStorage) window.sessionStorage.removeItem(key);
+        } catch (_) {}
+      }
+
+      function createFreshState(options = {}) {
+        return {
+          pits: [3, 3, 3, 3, 3, 3, 0, 3, 3, 3, 3, 3, 3, 0],
+          currentPlayer: 1,
+          mode: options.mode || "ai",
+          difficulty: options.difficulty || "medium",
+          players: options.players || { p1: "Spieler 1", p2: "Spieler 2" },
+          message: "Wähle eine gelb umrandete Mulde.",
+          gameOver: false,
+          recorded: false
+        };
+      }
+
+      function isValidState(obj) {
+        if (!obj || typeof obj !== "object") return false;
+        if (!Array.isArray(obj.pits) || obj.pits.length !== 14) return false;
+        if (!obj.pits.every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0)) return false;
+        if (obj.currentPlayer !== 1 && obj.currentPlayer !== 2) return false;
+        if (!obj.players || typeof obj.players.p1 !== "string" || typeof obj.players.p2 !== "string") return false;
+        return true;
+      }
+
+      function loadState() {
+        try {
+          if (typeof window.name === "string" && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+            const parsed = JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length));
+            if (isValidState(parsed)) return parsed;
+          }
+        } catch (_) {}
+
+        try {
+          const raw = readStorage(STORAGE_KEYS.GAME);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (isValidState(parsed)) return parsed;
+          }
+        } catch (_) {}
+
+        return createFreshState();
+      }
+
+      function saveState() {
+        try {
+          const serialized = JSON.stringify(state);
+          writeStorage(STORAGE_KEYS.GAME, serialized);
+          try {
+            window.name = WINDOW_NAME_PREFIX + serialized;
+          } catch (_) {}
+        } catch (_) {}
+      }
+
+      function loadLeaderboard() {
+        try {
+          const raw = readStorage(STORAGE_KEYS.LB);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveLeaderboard(list) {
+        try {
+          writeStorage(STORAGE_KEYS.LB, JSON.stringify(list));
+        } catch (_) {}
+      }
+
+      let state = loadState();
+      let leaderboard = loadLeaderboard();
+      let timers = [];
+      let isAnimating = false;
+      let aiThinking = false;
+
+      // Visueller Animationszustand (wird nicht persistiert)
+      let visualState = {
+        activePit: -1,
+        sourcePit: -1,
+        capturePits: [],
+        popPit: -1
+      };
+
+      function clearAllTimers() {
+        while (timers.length > 0) {
+          clearTimeout(timers.pop());
+        }
+        isAnimating = false;
+        aiThinking = false;
+        visualState = { activePit: -1, sourcePit: -1, capturePits: [], popPit: -1 };
+      }
+
+      function schedule(fn, delay) {
+        const id = setTimeout(() => {
+          timers = timers.filter((t) => t !== id);
+          fn();
+        }, delay);
+        timers.push(id);
+        return id;
+      }
+
+      // DOM-Referenzen
+      const topRowEl = document.getElementById("topRow");
+      const bottomRowEl = document.getElementById("bottomRow");
+      const turnDisplayEl = document.getElementById("turnDisplay");
+      const statusMessageEl = document.getElementById("statusMessage");
+      const p1LabelEl = document.getElementById("p1Label");
+      const p2LabelEl = document.getElementById("p2Label");
+      const p2EditIconEl = document.getElementById("p2EditIcon");
+      const editP2BtnEl = document.getElementById("editP2Btn");
+      const p1TurnBadgeEl = document.getElementById("p1TurnBadge");
+      const p2TurnBadgeEl = document.getElementById("p2TurnBadge");
+      const kalah1El = document.getElementById("kalah1");
+      const kalah2El = document.getElementById("kalah2");
+
+      const modeAiBtn = document.getElementById("modeAiBtn");
+      const modePvpBtn = document.getElementById("modePvpBtn");
+      const aiDifficultyEl = document.getElementById("aiDifficulty");
+
+      const namesModal = document.getElementById("namesModal");
+      const leaderboardModal = document.getElementById("leaderboardModal");
+      const rulesModal = document.getElementById("rulesModal");
+      const inputP1 = document.getElementById("inputP1");
+      const inputP2 = document.getElementById("inputP2");
+
+      function isOwnPit(player, index) {
+        return player === 1 ? (index >= 0 && index <= 5) : (index >= 7 && index <= 12);
+      }
+
+      function oppositePitIndex(index) {
+        return 12 - index;
+      }
+
+      function getPlayerName(num) {
+        if (num === 1) {
+          return state.players.p1.trim() || "Spieler 1";
+        }
+        if (state.mode === "ai") {
+          return `Computer (${DIFFICULTY_LABELS[state.difficulty] || "Mittel"})`;
+        }
+        return state.players.p2.trim() || "Spieler 2";
+      }
+
+      // Reine Spiellogik-Simulation (für KI-Berechnung)
+      function simulateMove(pitsArray, player, index) {
+        const pits = pitsArray.slice();
+        let hand = pits[index];
+        if (hand <= 0) return null;
+
+        pits[index] = 0;
+        const originallyEmpty = pits.map((c) => c === 0);
+        let firstEmptyCaptureUsed = false;
+        let captured = 0;
+
+        const ownKalah = player === 1 ? 6 : 13;
+        const oppKalah = player === 1 ? 13 : 6;
+
+        let pos = index;
+        let lastPos = index;
+
+        while (hand > 0) {
+          pos = (pos + 1) % 14;
+          if (pos === oppKalah) continue;
+          pits[pos] += 1;
+          hand -= 1;
+          lastPos = pos;
+
+          // Nur die erste vorher leere eigene Mulde zählt
+          if (!firstEmptyCaptureUsed && isOwnPit(player, pos) && originallyEmpty[pos]) {
+            firstEmptyCaptureUsed = true;
+            const opp = oppositePitIndex(pos);
+            if (pits[opp] > 0) {
+              captured += pits[pos] + pits[opp];
+              pits[ownKalah] += pits[pos] + pits[opp];
+              pits[pos] = 0;
+              pits[opp] = 0;
+            }
+          }
+        }
+
+        let extraTurn = false;
+
+        if (lastPos === ownKalah) {
+          extraTurn = true;
+        }
+
+        const sum1 = pits.slice(0, 6).reduce((a, b) => a + b, 0);
+        const sum2 = pits.slice(7, 13).reduce((a, b) => a + b, 0);
+        let gameOver = false;
+
+        if (sum1 === 0 || sum2 === 0) {
+          for (let i = 0; i <= 5; i++) {
+            pits[6] += pits[i];
+            pits[i] = 0;
+          }
+          for (let i = 7; i <= 12; i++) {
+            pits[13] += pits[i];
+            pits[i] = 0;
+          }
+          gameOver = true;
+        }
+
+        const nextPlayer = gameOver ? player : (extraTurn ? player : (player === 1 ? 2 : 1));
+
+        return {
+          pits,
+          extraTurn,
+          captured,
+          gameOver,
+          nextPlayer
+        };
+      }
+
+      // KI-Bewertung & Minimax
+      function getLegalMoves(pits, player) {
+        const moves = [];
+        if (player === 1) {
+          for (let i = 0; i <= 5; i++) if (pits[i] > 0) moves.push(i);
+        } else {
+          for (let i = 7; i <= 12; i++) if (pits[i] > 0) moves.push(i);
+        }
+        return moves;
+      }
+
+      function evaluateBoard(pits) {
+        const kalahDiff = pits[13] - pits[6];
+        let side2 = 0;
+        let side1 = 0;
+        for (let i = 7; i <= 12; i++) side2 += pits[i];
+        for (let i = 0; i <= 5; i++) side1 += pits[i];
+
+        if (side1 === 0 && side2 === 0) {
+          if (kalahDiff > 0) return 10000 + kalahDiff;
+          if (kalahDiff < 0) return -10000 + kalahDiff;
+          return 0;
+        }
+
+        return kalahDiff * 12 + (side2 - side1) * 2;
+      }
+
+      function minimax(pits, player, depth, alpha, beta) {
+        const moves = getLegalMoves(pits, player);
+        if (depth === 0 || moves.length === 0) {
+          return { score: evaluateBoard(pits), move: -1 };
+        }
+
+        const ownKalah = player === 1 ? 6 : 13;
+        moves.sort((a, b) => {
+          const aExtra = ((a + pits[a]) % 14 === ownKalah) ? 1 : 0;
+          const bExtra = ((b + pits[b]) % 14 === ownKalah) ? 1 : 0;
+          return bExtra - aExtra;
+        });
+
+        if (player === 2) {
+          let bestScore = -Infinity;
+          let bestMove = moves[0];
+          for (const m of moves) {
+            const res = simulateMove(pits, 2, m);
+            const nextDepth = res.extraTurn ? depth : depth - 1;
+            const child = minimax(res.pits, res.nextPlayer, nextDepth, alpha, beta);
+            if (child.score > bestScore) {
+              bestScore = child.score;
+              bestMove = m;
+            }
+            alpha = Math.max(alpha, bestScore);
+            if (beta <= alpha) break;
+          }
+          return { score: bestScore, move: bestMove };
+        } else {
+          let bestScore = Infinity;
+          let bestMove = moves[0];
+          for (const m of moves) {
+            const res = simulateMove(pits, 1, m);
+            const nextDepth = res.extraTurn ? depth : depth - 1;
+            const child = minimax(res.pits, res.nextPlayer, nextDepth, alpha, beta);
+            if (child.score < bestScore) {
+              bestScore = child.score;
+              bestMove = m;
+            }
+            beta = Math.min(beta, bestScore);
+            if (beta <= alpha) break;
+          }
+          return { score: bestScore, move: bestMove };
+        }
+      }
+
+      function chooseAiMove() {
+        const moves = getLegalMoves(state.pits, 2);
+        if (moves.length === 0) return -1;
+        if (moves.length === 1) return moves[0];
+
+        if (state.difficulty === "easy") {
+          if (Math.random() < 0.7) {
+            return moves[Math.floor(Math.random() * moves.length)];
+          }
+          return minimax(state.pits, 2, 1, -Infinity, Infinity).move;
+        }
+
+        if (state.difficulty === "medium") {
+          return minimax(state.pits, 2, 3, -Infinity, Infinity).move;
+        }
+
+        return minimax(state.pits, 2, 6, -Infinity, Infinity).move;
+      }
+
+      function scheduleAiTurnIfNeeded() {
+        if (state.gameOver || state.mode !== "ai" || state.currentPlayer !== 2 || isAnimating) {
+          aiThinking = false;
+          return;
+        }
+
+        aiThinking = true;
+        render();
+
+        schedule(() => {
+          aiThinking = false;
+          if (state.gameOver || state.mode !== "ai" || state.currentPlayer !== 2) {
+            render();
+            return;
+          }
+          const aiMove = chooseAiMove();
+          if (aiMove !== -1) {
+            animateMove(aiMove, true);
+          }
+        }, 550);
+      }
+
+      function buildPits() {
+        topRowEl.innerHTML = "";
+        bottomRowEl.innerHTML = "";
+
+        for (let idx = 12; idx >= 7; idx--) {
+          topRowEl.appendChild(createPitElement(idx, 2));
+        }
+
+        for (let idx = 0; idx <= 5; idx++) {
+          bottomRowEl.appendChild(createPitElement(idx, 1));
+        }
+      }
+
+      function createPitElement(index, owner) {
+        const pit = document.createElement("button");
+        pit.type = "button";
+        pit.className = "pit";
+        pit.dataset.index = String(index);
+        pit.dataset.owner = String(owner);
+        pit.setAttribute("aria-label", `Mulde ${index + 1}`);
+
+        const beansBox = document.createElement("div");
+        beansBox.className = "beans-area";
+        beansBox.id = `beans-${index}`;
+
+        const countSpan = document.createElement("span");
+        countSpan.className = "pit-badge";
+        countSpan.id = `count-${index}`;
+        countSpan.textContent = "0";
+
+        pit.appendChild(beansBox);
+        pit.appendChild(countSpan);
+
+        pit.addEventListener("click", () => handleHumanPitClick(index));
+        return pit;
+      }
+
+      function renderBeans(containerId, count, maxVisible, popLast) {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        box.innerHTML = "";
+        const visible = Math.min(count, maxVisible);
+        for (let i = 0; i < visible; i++) {
+          const bean = document.createElement("span");
+          bean.className = "bean";
+          if (popLast && i === visible - 1) {
+            bean.classList.add("bean-pop");
+          }
+          box.appendChild(bean);
+        }
+      }
+
+      function render() {
+        const p1Name = getPlayerName(1);
+        const p2Name = getPlayerName(2);
+
+        p1LabelEl.textContent = p1Name;
+        p2LabelEl.textContent = p2Name;
+
+        const isAiMode = state.mode === "ai";
+        modeAiBtn.classList.toggle("active", isAiMode);
+        modePvpBtn.classList.toggle("active", !isAiMode);
+        aiDifficultyEl.style.display = isAiMode ? "inline-block" : "none";
+        aiDifficultyEl.value = state.difficulty;
+
+        p2EditIconEl.style.display = isAiMode ? "none" : "inline";
+        editP2BtnEl.classList.toggle("static-ai", isAiMode);
+
+        if (state.gameOver) {
+          turnDisplayEl.textContent = "Partie beendet";
+          document.getElementById("turnSuffix").textContent = "";
+          p1TurnBadgeEl.textContent = "";
+          p2TurnBadgeEl.textContent = "";
+        } else {
+          turnDisplayEl.textContent = getPlayerName(state.currentPlayer);
+          document.getElementById("turnSuffix").textContent = " ist am Zug";
+          p1TurnBadgeEl.textContent = state.currentPlayer === 1 ? "Am Zug" : "";
+          p2TurnBadgeEl.textContent = state.currentPlayer === 2
+            ? (aiThinking ? "Denkt nach …" : "Am Zug")
+            : "";
+        }
+
+        statusMessageEl.textContent = state.message;
+        const boardEl = document.querySelector(".board");
+        boardEl.classList.toggle("active-p1", !state.gameOver && state.currentPlayer === 1);
+        boardEl.classList.toggle("active-p2", !state.gameOver && state.currentPlayer === 2);
+
+        kalah1El.classList.toggle("step-highlight", visualState.activePit === 6);
+        kalah2El.classList.toggle("step-highlight", visualState.activePit === 13);
+        kalah1El.classList.toggle("capture-highlight", visualState.capturePits.includes(6));
+        kalah2El.classList.toggle("capture-highlight", visualState.capturePits.includes(13));
+
+        for (let i = 0; i < 14; i++) {
+          const count = state.pits[i];
+          const countEl = document.getElementById(`count-${i}`);
+          if (countEl) countEl.textContent = String(count);
+
+          const isKalah = i === 6 || i === 13;
+          renderBeans(`beans-${i}`, count, isKalah ? 30 : 15, visualState.popPit === i);
+
+          if (!isKalah) {
+            const pitEl = document.querySelector(`.pit[data-index="${i}"]`);
+            if (pitEl) {
+              const isHumanTurn =
+                !state.gameOver &&
+                !aiThinking &&
+                !isAnimating &&
+                ((state.currentPlayer === 1 && i >= 0 && i <= 5) ||
+                  (state.mode === "pvp" && state.currentPlayer === 2 && i >= 7 && i <= 12));
+              const playable = isHumanTurn && count > 0;
+
+              pitEl.classList.toggle("playable", playable);
+              pitEl.classList.toggle("step-highlight", visualState.activePit === i);
+              pitEl.classList.toggle("source-pit", visualState.sourcePit === i);
+              pitEl.classList.toggle("capture-highlight", visualState.capturePits.includes(i));
+              pitEl.disabled = !playable;
+            }
+          }
+        }
+      }
+
+      // Nur selbst eingetragene Namen gehören in die Bestenliste
+      function isListedName(name) {
+        return !!name && !name.startsWith("Computer (") && !/^spieler [12]$/i.test(name.trim());
+      }
+
+      function recordMatchResult(p1Name, p2Name, score1, score2) {
+        const ensureEntry = (name) => {
+          if (!isListedName(name)) return { pointsFor: 0, bestScore: 0, wins: 0, losses: 0, draws: 0 };
+          let entry = leaderboard.find((item) => item.name.toLowerCase() === name.toLowerCase());
+          if (!entry) {
+            entry = {
+              name,
+              wins: 0,
+              draws: 0,
+              losses: 0,
+              pointsFor: 0,
+              bestScore: 0
+            };
+            leaderboard.push(entry);
+          } else {
+            entry.name = name;
+          }
+          return entry;
+        };
+
+        const e1 = ensureEntry(p1Name);
+        // Der Computer kommt nicht in die Bestenliste
+        const e2 = state.mode === "ai" ? { pointsFor: 0, bestScore: 0, wins: 0, losses: 0, draws: 0 } : ensureEntry(p2Name);
+
+        e1.pointsFor += score1;
+        e2.pointsFor += score2;
+        if (score1 > e1.bestScore) e1.bestScore = score1;
+        if (score2 > e2.bestScore) e2.bestScore = score2;
+
+        if (score1 > score2) {
+          e1.wins += 1;
+          e2.losses += 1;
+        } else if (score2 > score1) {
+          e2.wins += 1;
+          e1.losses += 1;
+        } else {
+          e1.draws += 1;
+          e2.draws += 1;
+        }
+
+        saveLeaderboard(leaderboard);
+      }
+
+      function handleHumanPitClick(index) {
+        if (state.gameOver || aiThinking || isAnimating) return;
+        if (state.mode === "ai" && state.currentPlayer !== 1) return;
+        if (!isOwnPit(state.currentPlayer, index)) return;
+        if (state.pits[index] <= 0) return;
+
+        animateMove(index, false);
+      }
+
+      // Schritt-für-Schritt-Animation des Verteilens mit gelben Ringen
+      function animateMove(index, isAiMove) {
+        const player = state.currentPlayer;
+        const playerName = getPlayerName(player);
+        let hand = state.pits[index];
+        if (hand <= 0) return;
+
+        isAnimating = true;
+        state.pits[index] = 0;
+
+        // Mulden merken, die vor dem Zug leer waren (für Fangregel)
+        const originallyEmpty = state.pits.map((c) => c === 0);
+        const ownKalah = player === 1 ? 6 : 13;
+        const oppKalah = player === 1 ? 13 : 6;
+
+        visualState = {
+          activePit: index,
+          sourcePit: index,
+          capturePits: [],
+          popPit: -1
+        };
+        state.message = `${playerName} nimmt ${hand} Bohnen …`;
+        render();
+
+        let pos = index;
+        let lastPos = index;
+        const stepDelay = 220;
+        let firstEmptyUsed = false;
+        let captureText = "";
+        let captureCells = [];
+
+        const stepNext = () => {
+          if (hand <= 0) {
+            finalizeAnimatedMove(player, playerName, lastPos, ownKalah, captureText, captureCells);
+            return;
+          }
+
+          pos = (pos + 1) % 14;
+          if (pos === oppKalah) {
+            pos = (pos + 1) % 14;
+          }
+
+          state.pits[pos] += 1;
+          hand -= 1;
+          lastPos = pos;
+
+          visualState.activePit = pos;
+          visualState.popPit = pos;
+          render();
+
+          if (!firstEmptyUsed && isOwnPit(player, pos) && originallyEmpty[pos]) {
+            firstEmptyUsed = true;
+            const opp = oppositePitIndex(pos);
+            if (state.pits[opp] > 0) {
+              schedule(() => {
+                const won = state.pits[pos] + state.pits[opp];
+                state.pits[ownKalah] += won;
+                state.pits[pos] = 0;
+                state.pits[opp] = 0;
+                captureText = `${playerName} fängt ${won} Bohnen in die Kalaha!`;
+                captureCells = [pos, opp, ownKalah];
+                visualState.capturePits = captureCells;
+                visualState.popPit = ownKalah;
+                state.message = captureText;
+                render();
+                schedule(() => {
+                  visualState.capturePits = [];
+                  stepNext();
+                }, 500);
+              }, stepDelay);
+              return;
+            }
+          }
+
+          schedule(stepNext, stepDelay);
+        };
+
+        schedule(stepNext, 200);
+      }
+
+      function finalizeAnimatedMove(player, playerName, lastPos, ownKalah, captureText, captureCells) {
+        const extraTurn = lastPos === ownKalah;
+        const captureHighlight = extraTurn ? [ownKalah] : captureCells;
+        const status = extraTurn
+          ? `${playerName} landet in der eigenen Kalaha und ist noch einmal dran!`
+          : captureText;
+
+        // Prüfen, ob eine Seite komplett leer ist
+        const sum1 = state.pits.slice(0, 6).reduce((a, b) => a + b, 0);
+        const sum2 = state.pits.slice(7, 13).reduce((a, b) => a + b, 0);
+
+        if (sum1 === 0 || sum2 === 0) {
+          for (let i = 0; i <= 5; i++) {
+            state.pits[6] += state.pits[i];
+            state.pits[i] = 0;
+          }
+          for (let i = 7; i <= 12; i++) {
+            state.pits[13] += state.pits[i];
+            state.pits[i] = 0;
+          }
+          state.gameOver = true;
+          const s1 = state.pits[6];
+          const s2 = state.pits[13];
+          const p1Name = getPlayerName(1);
+          const p2Name = getPlayerName(2);
+
+          if (s1 > s2) {
+            state.message = `${p1Name} gewinnt mit ${s1} : ${s2} Bohnen!`;
+          } else if (s2 > s1) {
+            state.message = `${p2Name} gewinnt mit ${s2} : ${s1} Bohnen!`;
+          } else {
+            state.message = `Unentschieden (${s1} : ${s2} Bohnen)!`;
+          }
+
+          if (!state.recorded) {
+            recordMatchResult(p1Name, p2Name, s1, s2);
+            state.recorded = true;
+          }
+          showWinner(s1, s2);
+        } else {
+          if (!extraTurn) {
+            state.currentPlayer = player === 1 ? 2 : 1;
+          }
+          state.message = status || `${getPlayerName(state.currentPlayer)} ist am Zug.`;
+        }
+
+        visualState = {
+          activePit: -1,
+          sourcePit: -1,
+          capturePits: captureHighlight,
+          popPit: captureHighlight.includes(ownKalah) ? ownKalah : -1
+        };
+
+        saveState();
+        render();
+
+        schedule(() => {
+          visualState.capturePits = [];
+          visualState.popPit = -1;
+          isAnimating = false;
+          render();
+          scheduleAiTurnIfNeeded();
+        }, captureHighlight.length > 0 ? 450 : 120);
+      }
+
+      function showWinner(s1, s2) {
+        const winner = s1 === s2 ? 0 : (s1 > s2 ? 1 : 2);
+        const computerWon = winner === 2 && state.mode === "ai";
+        document.getElementById("winIcon").textContent = winner === 0 ? "🤝" : computerWon ? "🤖" : "🏆";
+        document.getElementById("winTitle").textContent = winner === 0 ? "Unentschieden!" : `${getPlayerName(winner)} gewinnt!`;
+        document.getElementById("winScore").textContent = `${Math.max(s1, s2)} : ${Math.min(s1, s2)} Bohnen`;
+        const rain = document.getElementById("confetti");
+        rain.innerHTML = "";
+        if (winner && !computerWon) {
+          const colors = ["#f6c453", "#7ce38b", "#ff7b72", "#7cc4fa", "#f1d9b5"];
+          for (let i = 0; i < 90; i++) {
+            const piece = document.createElement("i");
+            piece.style.left = `${Math.random() * 100}%`;
+            piece.style.background = colors[i % colors.length];
+            piece.style.animationDelay = `${Math.random() * 1.4}s`;
+            piece.style.animationDuration = `${2.2 + Math.random() * 1.8}s`;
+            rain.appendChild(piece);
+          }
+        }
+        document.getElementById("winOverlay").classList.add("open");
+      }
+
+      function hideWinner() {
+        document.getElementById("winOverlay").classList.remove("open");
+        document.getElementById("confetti").innerHTML = "";
+      }
+
+      document.getElementById("winAgainBtn").addEventListener("click", () => startNewGame());
+      document.getElementById("winCloseBtn").addEventListener("click", hideWinner);
+
+      function startNewGame() {
+        clearAllTimers();
+        hideWinner();
+        state = createFreshState({
+          mode: state.mode,
+          difficulty: state.difficulty,
+          players: {
+            p1: state.players.p1,
+            p2: state.players.p2
+          }
+        });
+        saveState();
+        render();
+      }
+
+      function setMode(newMode) {
+        if (state.mode === newMode) return;
+        state.mode = newMode;
+        startNewGame();
+      }
+
+      function setDifficulty(newDiff) {
+        state.difficulty = newDiff;
+        saveState();
+        render();
+      }
+
+      // Dialoge
+      function openModal(modal) {
+        modal.classList.add("open");
+      }
+
+      function closeModal(modal) {
+        modal.classList.remove("open");
+      }
+
+      [namesModal, leaderboardModal, rulesModal].forEach((backdrop) => {
+        backdrop.addEventListener("click", (e) => {
+          if (e.target === backdrop) closeModal(backdrop);
+        });
+        const card = backdrop.querySelector(".modal-card");
+        if (card) {
+          card.addEventListener("click", (e) => e.stopPropagation());
+        }
+      });
+
+      function renderKnownChips(container, targetInput) {
+        container.innerHTML = "";
+        const names = leaderboard
+          .map((x) => x.name)
+          .filter(isListedName);
+        names.forEach((n) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip";
+          chip.textContent = n;
+          chip.addEventListener("click", () => {
+            targetInput.value = n;
+            targetInput.focus();
+          });
+          container.appendChild(chip);
+        });
+      }
+
+      function openNamesDialog(focusField = "p1") {
+        inputP1.value = state.players.p1;
+        inputP2.value = state.players.p2;
+        const isAi = state.mode === "ai";
+        document.getElementById("fieldP2").style.display = isAi ? "none" : "flex";
+        document.getElementById("swapSidesBtn").style.display = isAi ? "none" : "inline-block";
+
+        renderKnownChips(document.getElementById("knownChipsP1"), inputP1);
+        renderKnownChips(document.getElementById("knownChipsP2"), inputP2);
+        openModal(namesModal);
+        setTimeout(() => {
+          const target = (!isAi && focusField === "p2") ? inputP2 : inputP1;
+          target.focus();
+        }, 30);
+      }
+
+      function saveNamesFromModal() {
+        state.players.p1 = inputP1.value.trim() || "Spieler 1";
+        if (state.mode !== "ai") {
+          state.players.p2 = inputP2.value.trim() || "Spieler 2";
+        }
+        saveState();
+        render();
+        closeModal(namesModal);
+      }
+
+      function renderLeaderboard() {
+        const container = document.getElementById("leaderboardContent");
+        const entries = leaderboard.filter((e) => isListedName(e.name));
+        if (!entries.length) {
+          container.innerHTML = "<p>Noch keine Einträge. Trage unter „Namen“ einen Namen ein, damit Ergebnisse gespeichert werden.</p>";
+          return;
+        }
+
+        const sorted = [...entries].sort((a, b) => {
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          if (b.bestScore !== a.bestScore) return b.bestScore - a.bestScore;
+          return b.pointsFor - a.pointsFor;
+        });
+
+        let html = `
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>S</th>
+                <th>U</th>
+                <th>N</th>
+                <th>Rekord</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        sorted.forEach((row, idx) => {
+          html += `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${escapeHtml(row.name)}</td>
+              <td>${row.wins}</td>
+              <td>${row.draws}</td>
+              <td>${row.losses}</td>
+              <td>${row.bestScore}</td>
+            </tr>
+          `;
+        });
+
+        html += "</tbody></table>";
+        container.innerHTML = html;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // Events
+      modeAiBtn.addEventListener("click", () => setMode("ai"));
+      modePvpBtn.addEventListener("click", () => setMode("pvp"));
+      aiDifficultyEl.addEventListener("change", (e) => setDifficulty(e.target.value));
+
+      document.getElementById("btnNewGame").addEventListener("click", startNewGame);
+      document.getElementById("btnNames").addEventListener("click", () => openNamesDialog("p1"));
+      document.getElementById("editP1Btn").addEventListener("click", () => openNamesDialog("p1"));
+      editP2BtnEl.addEventListener("click", () => {
+        if (state.mode !== "ai") openNamesDialog("p2");
+      });
+      document.getElementById("closeNamesModal").addEventListener("click", () => closeModal(namesModal));
+      document.getElementById("saveNamesBtn").addEventListener("click", saveNamesFromModal);
+
+      document.getElementById("swapSidesBtn").addEventListener("click", () => {
+        const tmp = inputP1.value;
+        inputP1.value = inputP2.value;
+        inputP2.value = tmp;
+      });
+
+      document.getElementById("btnLeaderboard").addEventListener("click", () => {
+        renderLeaderboard();
+        openModal(leaderboardModal);
+      });
+      document.getElementById("closeLeaderboardModal").addEventListener("click", () => closeModal(leaderboardModal));
+      document.getElementById("closeLeaderboardBtn2").addEventListener("click", () => closeModal(leaderboardModal));
+      document.getElementById("resetLeaderboardBtn").addEventListener("click", () => {
+        leaderboard = [];
+        removeStorage(STORAGE_KEYS.LB);
+        renderLeaderboard();
+      });
+
+      document.getElementById("btnRules").addEventListener("click", () => openModal(rulesModal));
+      document.getElementById("closeRulesModal").addEventListener("click", () => closeModal(rulesModal));
+      document.getElementById("closeRulesBtn2").addEventListener("click", () => closeModal(rulesModal));
+
+      window.addEventListener("beforeunload", saveState);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) saveState();
+      });
+
+      // Start
+      buildPits();
+      saveState();
+      render();
+      scheduleAiTurnIfNeeded();
+    })();
+  </script>
+</body>
+</html>
