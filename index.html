@@ -476,12 +476,11 @@
   <div id="leaderboardModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="lbTitle">Bestenliste</h2>
+        <h2 id="lbTitle">Bestenliste (für alle)</h2>
         <button id="closeLeaderboardModal" type="button">✕</button>
       </div>
       <div id="leaderboardContent"></div>
       <div class="modal-actions">
-        <button id="resetLeaderboardBtn" type="button">Liste leeren</button>
         <button id="closeLeaderboardBtn2" class="primary" type="button">Schließen</button>
       </div>
     </div>
@@ -1014,6 +1013,52 @@
         return !!name && !name.startsWith("Computer (") && !/^spieler [12]$/i.test(name.trim());
       }
 
+      // Online-Bestenliste (Firebase Realtime Database)
+      const DB_URL = "https://kalaha-a8a57-default-rtdb.europe-west1.firebasedatabase.app";
+      let pendingUpload = Promise.resolve();
+
+      function dbKey(name) {
+        return name.trim().toLowerCase().replace(/[.#$\[\]\/\u0000-\u001f\u007f]/g, "_");
+      }
+
+      async function dbRequest(path, options) {
+        const res = await fetch(`${DB_URL}/${path}.json`, Object.assign({ cache: "no-store" }, options));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+
+      async function uploadResult(name, own, other) {
+        const path = `leaderboard/${encodeURIComponent(dbKey(name))}`;
+        const old = await dbRequest(path);
+        const plus = (yes) => ({ ".sv": { increment: yes ? 1 : 0 } });
+        await dbRequest(path, {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: name.trim(),
+            wins: plus(own > other),
+            draws: plus(own === other),
+            losses: plus(own < other),
+            bestScore: Math.max(own, (old && old.bestScore) || 0)
+          })
+        });
+      }
+
+      function publishResult(p1Name, p2Name, s1, s2) {
+        const jobs = [];
+        if (isListedName(p1Name)) jobs.push([p1Name, s1, s2]);
+        if (state.mode !== "ai" && isListedName(p2Name)) jobs.push([p2Name, s2, s1]);
+        pendingUpload = pendingUpload.then(async () => {
+          for (const job of jobs) {
+            try {
+              await uploadResult(...job);
+            } catch (_) {
+              state.message = "Ergebnis konnte nicht online gespeichert werden.";
+              render();
+            }
+          }
+        });
+      }
+
       function recordMatchResult(p1Name, p2Name, score1, score2) {
         const ensureEntry = (name) => {
           if (!isListedName(name)) return { pointsFor: 0, bestScore: 0, wins: 0, losses: 0, draws: 0 };
@@ -1182,6 +1227,7 @@
 
           if (!state.recorded) {
             recordMatchResult(p1Name, p2Name, s1, s2);
+            publishResult(p1Name, p2Name, s1, s2);
             state.recorded = true;
           }
           showWinner(s1, s2);
@@ -1331,19 +1377,25 @@
         closeModal(namesModal);
       }
 
-      function renderLeaderboard() {
+      async function renderLeaderboard() {
         const container = document.getElementById("leaderboardContent");
-        const entries = leaderboard.filter((e) => isListedName(e.name));
+        container.innerHTML = "<p>Lade Bestenliste …</p>";
+        let data;
+        try {
+          await pendingUpload;
+          data = await dbRequest("leaderboard");
+        } catch (_) {
+          container.innerHTML = "<p>Die Bestenliste ist gerade nicht erreichbar. Prüfe deine Internetverbindung.</p>";
+          return;
+        }
+        const entries = Object.values(data || {})
+          .filter((e) => e && typeof e.name === "string" && isListedName(e.name));
         if (!entries.length) {
           container.innerHTML = "<p>Noch keine Einträge. Trage unter „Namen“ einen Namen ein, damit Ergebnisse gespeichert werden.</p>";
           return;
         }
 
-        const sorted = [...entries].sort((a, b) => {
-          if (b.wins !== a.wins) return b.wins - a.wins;
-          if (b.bestScore !== a.bestScore) return b.bestScore - a.bestScore;
-          return b.pointsFor - a.pointsFor;
-        });
+        const sorted = entries.sort((a, b) => (b.wins - a.wins) || (b.bestScore - a.bestScore));
 
         let html = `
           <table>
@@ -1365,10 +1417,10 @@
             <tr>
               <td>${idx + 1}</td>
               <td>${escapeHtml(row.name)}</td>
-              <td>${row.wins}</td>
-              <td>${row.draws}</td>
-              <td>${row.losses}</td>
-              <td>${row.bestScore}</td>
+              <td>${Number(row.wins) || 0}</td>
+              <td>${Number(row.draws) || 0}</td>
+              <td>${Number(row.losses) || 0}</td>
+              <td>${Number(row.bestScore) || 0}</td>
             </tr>
           `;
         });
@@ -1411,12 +1463,6 @@
       });
       document.getElementById("closeLeaderboardModal").addEventListener("click", () => closeModal(leaderboardModal));
       document.getElementById("closeLeaderboardBtn2").addEventListener("click", () => closeModal(leaderboardModal));
-      document.getElementById("resetLeaderboardBtn").addEventListener("click", () => {
-        leaderboard = [];
-        removeStorage(STORAGE_KEYS.LB);
-        renderLeaderboard();
-      });
-
       document.getElementById("btnRules").addEventListener("click", () => openModal(rulesModal));
       document.getElementById("closeRulesModal").addEventListener("click", () => closeModal(rulesModal));
       document.getElementById("closeRulesBtn2").addEventListener("click", () => closeModal(rulesModal));
