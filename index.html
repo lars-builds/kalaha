@@ -369,6 +369,8 @@
     @keyframes winBounce{50%{transform:translateY(-12px) rotate(-8deg)}}
     @keyframes fall{to{transform:translate(30px,105vh) rotate(720deg)}}
     @media (prefers-reduced-motion:reduce){#confetti{display:none}.win-card,.win-icon{animation:none}}
+
+    .pit.pad-selected{box-shadow:inset 0 5px 11px rgba(0,0,0,.85),0 0 0 4px #fff,0 0 22px rgba(255,255,255,.85);transform:scale(1.1);z-index:4}
   </style>
 </head>
 <body>
@@ -939,6 +941,9 @@
         }
       }
 
+      let padSel = -1;
+      let padActive = false;
+
       function render() {
         const p1Name = getPlayerName(1);
         const p2Name = getPlayerName(2);
@@ -999,6 +1004,7 @@
               const playable = isHumanTurn && count > 0;
 
               pitEl.classList.toggle("playable", playable);
+              pitEl.classList.toggle("pad-selected", padActive && playable && padSel === i);
               pitEl.classList.toggle("step-highlight", visualState.activePit === i);
               pitEl.classList.toggle("source-pit", visualState.sourcePit === i);
               pitEl.classList.toggle("capture-highlight", visualState.capturePits.includes(i));
@@ -1471,6 +1477,100 @@
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) saveState();
       });
+
+      // Controller-Steuerung (Gamepad-Schnittstelle)
+      function padOrder() {
+        return state.currentPlayer === 1 ? [0, 1, 2, 3, 4, 5] : [12, 11, 10, 9, 8, 7];
+      }
+
+      function padCanPlay() {
+        return !state.gameOver && !aiThinking && !isAnimating &&
+          (state.currentPlayer === 1 || state.mode === "pvp");
+      }
+
+      function padEnsureSelection() {
+        const order = padOrder().filter((i) => state.pits[i] > 0);
+        if (!order.length) { padSel = -1; return; }
+        if (!order.includes(padSel)) padSel = order[0];
+      }
+
+      function padMove(step) {
+        const order = padOrder();
+        let pos = order.indexOf(padSel);
+        if (pos < 0) { padEnsureSelection(); return; }
+        for (let n = 0; n < order.length; n++) {
+          pos += step;
+          if (pos < 0 || pos >= order.length) return;
+          if (state.pits[order[pos]] > 0) { padSel = order[pos]; return; }
+        }
+      }
+
+      const anyModalOpen = () => document.querySelector(".modal-backdrop.open");
+      let prevButtons = {};
+      let lastStick = 0;
+
+      function padPoll() {
+        let pads = [];
+        try {
+          pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+        } catch (_) {
+          return; // Controller-Zugriff in dieser Umgebung gesperrt: Abfrage beenden, Spiel läuft normal weiter
+        }
+        const cur = {};
+        let dir = 0;
+        for (const pad of pads) {
+          const b = (n) => !!(pad.buttons[n] && pad.buttons[n].pressed);
+          const ax = pad.axes[0] || 0;
+          const ay = pad.axes[1] || 0;
+          if (b(14) || b(12) || ax < -0.6 || ay < -0.6) dir = -1;
+          if (b(15) || b(13) || ax > 0.6 || ay > 0.6) dir = dir === -1 ? 0 : 1;
+          cur.a = cur.a || b(0);
+          cur.b = cur.b || b(1);
+          cur.start = cur.start || b(9);
+        }
+        const pressed = (k) => cur[k] && !prevButtons[k];
+        const now = performance.now();
+        const anyInput = dir !== 0 || cur.a || cur.b || cur.start;
+
+        if (anyInput && !padActive) {
+          padActive = true;
+          padEnsureSelection();
+          render();
+        }
+
+        if (padActive) {
+          const winOpen = document.getElementById("winOverlay").classList.contains("open");
+          if (winOpen) {
+            if (pressed("a") || pressed("start")) document.getElementById("winAgainBtn").click();
+            else if (pressed("b")) hideWinner();
+          } else if (anyModalOpen()) {
+            if (pressed("b")) closeModal(anyModalOpen());
+          } else {
+            if (pressed("start")) {
+              startNewGame();
+              padEnsureSelection();
+              render();
+            } else if (padCanPlay()) {
+              padEnsureSelection();
+              if (dir !== 0 && now - lastStick > 220) {
+                lastStick = now;
+                padMove(dir);
+                render();
+              }
+              if (dir === 0) lastStick = 0;
+              if (pressed("a") && padSel >= 0) handleHumanPitClick(padSel);
+            }
+          }
+          // Auswahl nach jedem Zug neu setzen
+          if (!padCanPlay() && padSel !== -1) padSel = -1;
+          else if (padCanPlay() && padSel === -1) { padEnsureSelection(); render(); }
+        }
+        prevButtons = cur;
+        requestAnimationFrame(padPoll);
+      }
+
+      window.addEventListener("gamepadconnected", () => { padActive = true; padEnsureSelection(); render(); });
+      requestAnimationFrame(padPoll);
 
       // Start
       buildPits();
